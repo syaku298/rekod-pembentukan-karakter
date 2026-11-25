@@ -137,10 +137,10 @@ table.mt1 td select{text-align-last:center}
 
 <div class="wrap rk">
 <table class="mt1">
-<colgroup><col style="width:44px"><col style="width:112px"><col style="width:90px"><col style="width:200px"><col style="width:110px"><col style="width:95px"><col style="width:150px"><col><col class="adm-col" hidden style="width:78px"></colgroup>
+<colgroup><col style="width:44px"><col style="width:112px"><col style="width:90px"><col style="width:190px"><col style="width:110px"><col style="width:95px"><col style="width:145px"><col><col><col class="adm-col" hidden style="width:78px"></colgroup>
 <thead><tr>
 <th>Bil.</th><th>Tarikh</th><th>Masa</th><th>Guru</th><th>Mata Pelajaran</th><th>Kelas</th>
-<th>Elemen Teras Karakter</th><th>Aktiviti / Catatan</th><th class="adm-col" hidden>Tindakan</th>
+<th>Elemen Teras Karakter</th><th>Aktiviti / Catatan</th><th>Refleksi Guru</th><th class="adm-col" hidden>Tindakan</th>
 </tr></thead>
 <tbody id="rows"></tbody>
 </table>
@@ -172,6 +172,7 @@ table.mt1 td select{text-align-last:center}
       </select>
     </label>
     <label class="mdl-f">Aktiviti / Catatan *<textarea rows="3" id="mCatatan" placeholder="Nyatakan aktiviti pembentukan karakter yang dilaksanakan..."></textarea></label>
+    <label class="mdl-f">Refleksi Guru *<textarea rows="2" id="mRefleksi" placeholder="Nyatakan refleksi / impak pengajaran terhadap murid..."></textarea></label>
     <div class="mdl-act">
       <button type="button" class="ghost" id="mdlCancel">Batal</button>
       <button type="button" id="mdlSave" style="background:#2e9e5b">💾 Simpan Rekod</button>
@@ -308,6 +309,7 @@ function render(){
     '<td style="padding:9px 6px">'+esc(r.kelas)+'</td>'+
     '<td style="padding:9px 6px;font-weight:700;background:'+(WARNA[r.elemen]||"transparent")+'">'+esc(r.elemen)+'</td>'+
     '<td style="padding:9px 8px;text-align:left;white-space:pre-wrap">'+esc(r.catatan)+'</td>'+
+    '<td style="padding:9px 8px;text-align:left;white-space:pre-wrap">'+esc(r.refleksi)+'</td>'+
     (isAdmin ? '<td style="white-space:nowrap"><button class="del" style="color:var(--acc2)" data-edit="'+i+'" title="Sunting rekod" aria-label="Sunting rekod">✏️</button><button class="del" data-del="'+i+'" title="Padam" aria-label="Padam rekod">✕</button></td>' : '')+'</tr>';
   }).join("");
   var em=document.getElementById("empty");em.style.display=idx.length?"none":"block";
@@ -333,7 +335,8 @@ function openModal(idx) {
     matapelajaran: "",
     kelas: data.kelas || "",
     elemen: "",
-    catatan: ""
+    catatan: "",
+    refleksi: ""
   };
   $("mdlTitle").textContent = editIdx >= 0 ? "✏️ Sunting Rekod" : "➕ Tambah Rekod Baharu";
   $("mKelas").innerHTML = '<option value="">— Pilih Kelas —</option>' + KELAS.map(function(k) {
@@ -345,6 +348,7 @@ function openModal(idx) {
   $("mMp").value = r.matapelajaran || "";
   $("mElemen").value = r.elemen || "";
   $("mCatatan").value = r.catatan || "";
+  $("mRefleksi").value = r.refleksi || "";
   $("mdlRekod").hidden = false;
   setTimeout(function() { ($("mGuru").value ? $("mMp") : $("mGuru")).focus(); }, 50);
 }
@@ -369,8 +373,9 @@ $("mdlSave").onclick = function() {
   var kelas = $("mKelas").value;
   var elemen = $("mElemen").value;
   var catatan = $("mCatatan").value.trim();
+  var refleksi = $("mRefleksi").value.trim();
 
-  if (!tarikh || !masa || !guru || !mp || !kelas || !elemen || !catatan) {
+  if (!tarikh || !masa || !guru || !mp || !kelas || !elemen || !catatan || !refleksi) {
     alert("Sila lengkapkan semua ruangan bertanda (*) sebelum menyimpan rekod.");
     return;
   }
@@ -385,6 +390,7 @@ $("mdlSave").onclick = function() {
     rowObj.kelas = kelas;
     rowObj.elemen = elemen;
     rowObj.catatan = catatan;
+    rowObj.refleksi = refleksi;
   } else {
     rowObj = {
       id: uid(),
@@ -394,7 +400,8 @@ $("mdlSave").onclick = function() {
       matapelajaran: mp,
       kelas: kelas,
       elemen: elemen,
-      catatan: catatan
+      catatan: catatan,
+      refleksi: refleksi
     };
     data.rows.push(rowObj);
   }
@@ -423,8 +430,8 @@ document.getElementById("clear").onclick=function(){
   if(data.rows.length&&confirm("Kosongkan semua rekod?")){data.rows=[];save();render();apiPost({action:"clear"})}
 };
 
-var HEAD=["Bil.","Tarikh","Masa","Guru","Mata Pelajaran","Kelas","Elemen Teras Karakter","Aktiviti / Catatan"];
-function matrix(){return getRows().map(function(r,i){return [i+1,r.tarikh,r.masa,r.guru,r.matapelajaran,r.kelas,r.elemen,r.catatan]})}
+var HEAD=["Bil.","Tarikh","Masa","Guru","Mata Pelajaran","Kelas","Elemen Teras Karakter","Aktiviti / Catatan","Refleksi Guru"];
+function matrix(){return getRows().map(function(r,i){return [i+1,r.tarikh,r.masa,r.guru,r.matapelajaran,r.kelas,r.elemen,r.catatan,r.refleksi||""]})}
 function toCSV(){
   var q=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
   return "\uFEFF"+[HEAD].concat(matrix()).map(function(r){return r.map(q).join(",")}).join("\r\n");
@@ -458,7 +465,7 @@ document.getElementById("xlsx").onclick=function(){
   if(!getRows().length){msg("Tiada rekod sepadan dengan pilihan muat turun.");return}
   if(!window.XLSX){msg("Pustaka Excel tidak dapat dimuatkan; sila guna CSV (boleh dibuka dalam Excel).");return}
   var ws=XLSX.utils.aoa_to_sheet([HEAD].concat(matrix()));
-  ws["!cols"]=[{wch:6},{wch:12},{wch:8},{wch:22},{wch:20},{wch:12},{wch:24},{wch:40}];
+  ws["!cols"]=[{wch:6},{wch:12},{wch:8},{wch:22},{wch:20},{wch:12},{wch:24},{wch:36},{wch:36}];
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Rekod PK Tahun 1");
   offer("rekod-pembentukan-karakter-2027.xlsx",XLSX.write(wb,{type:"array",bookType:"xlsx"}));
 };
@@ -914,10 +921,10 @@ var W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
    });
  }
 
- var body=R.map(function(r,i){return [i+1,fd(r.tarikh),r.masa||"",r.guru||"",r.matapelajaran||"",r.kelas||"",r.elemen||"",r.catatan||""]});
+ var body=R.map(function(r,i){return [i+1,fd(r.tarikh),r.masa||"",r.guru||"",r.matapelajaran||"",r.kelas||"",r.elemen||"",r.catatan||"",r.refleksi||""]});
  doc.autoTable({startY:nextY,margin:{left:12,right:12,bottom:14},head:[HEAD],body:body,theme:"grid",  styles:{fontSize:8.5,cellPadding:2,lineColor:[190,190,190],lineWidth:.2,valign:"middle",textColor:[45,42,62]},
   headStyles:{fillColor:[255,122,89],textColor:255,halign:"center"},
-  columnStyles:{0:{halign:"center",cellWidth:10},1:{cellWidth:22},2:{cellWidth:14,halign:"center"},3:{cellWidth:48},4:{cellWidth:34},5:{cellWidth:20},6:{cellWidth:34}},
+  columnStyles:{0:{halign:"center",cellWidth:9},1:{cellWidth:20},2:{cellWidth:14,halign:"center"},3:{cellWidth:40},4:{cellWidth:28},5:{cellWidth:18},6:{cellWidth:28},7:{cellWidth:58},8:{cellWidth:58}},
   didParseCell:function(h){if(h.section==="body"&&h.column.index===6&&RGB[h.cell.raw])h.cell.styles.fillColor=RGB[h.cell.raw]}});
  var c={};data.rows.forEach(function(r){if(r.elemen)c[r.elemen]=(c[r.elemen]||0)+1});
  var c2={};R.forEach(function(r){if(r.elemen)c2[r.elemen]=(c2[r.elemen]||0)+1});
